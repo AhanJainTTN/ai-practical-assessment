@@ -8,11 +8,7 @@ _PROJECT_ROOT = _BACKEND_ROOT.parent.parent
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        # Backend CWD is usually src/backend; also allow repo-root .env (README copy path).
-        env_file=(
-            str(_BACKEND_ROOT / ".env"),
-            str(_PROJECT_ROOT / ".env"),
-        ),
+        env_file=str(_BACKEND_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -31,6 +27,9 @@ class Settings(BaseSettings):
     rag_top_k: int = 4
     rag_score_threshold: float = 1.15
     assistant_max_recent_messages: int = 12
+    assistant_max_tool_steps: int = 8
+    assistant_summarize_every_messages: int = 16
+    assistant_summary_max_chars: int = 2000
 
     @property
     def cors_origin_list(self) -> list[str]:
