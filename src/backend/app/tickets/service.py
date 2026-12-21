@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.time import ensure_utc, utcnow
+from app.tickets.access import TicketAccessError, TicketAccessService, http_exception_from_access
 from app.tickets.models import Ticket
 from app.tickets.repository import TicketRepository
 from app.tickets.schemas import (
@@ -85,23 +86,34 @@ class TicketService:
         self.db = db
         self.repository = TicketRepository(db)
         self.users = UserRepository(db)
+        self.access = TicketAccessService(db)
 
-    def list_tickets(self, status: str | None = None) -> list[TicketOut]:
+    def list_tickets(self, acting_user_id: int, status: str | None = None) -> list[TicketOut]:
         if status is not None and status not in VALID_STATUSES:
             raise HTTPException(
                 status_code=422,
                 detail=f"Invalid status filter: {status}",
             )
-        tickets = self.repository.list_all(status=status)
+        try:
+            tickets = self.access.list_visible_tickets(acting_user_id, status=status)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
         return [_ticket_out(ticket) for ticket in tickets]
 
-    def get_ticket(self, ticket_id: int) -> TicketDetailOut:
+    def get_ticket(self, acting_user_id: int, ticket_id: int) -> TicketDetailOut:
+        try:
+            self.access.get_ticket_for_actor(acting_user_id, ticket_id)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
         ticket = self.repository.get_by_id(ticket_id)
-        if ticket is None:
-            raise HTTPException(status_code=404, detail="Ticket not found")
+        assert ticket is not None
         return _ticket_detail_out(ticket)
 
-    def create_ticket(self, payload: TicketCreate) -> TicketOut:
+    def create_ticket(self, acting_user_id: int, payload: TicketCreate) -> TicketOut:
+        try:
+            self.access.assert_can_create_ticket(acting_user_id, payload.created_by)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
         if self.users.get_by_id(payload.created_by) is None:
             raise HTTPException(status_code=422, detail="createdBy user does not exist")
         if payload.assigned_to is not None and self.users.get_by_id(payload.assigned_to) is None:
@@ -123,10 +135,19 @@ class TicketService:
         assert created is not None
         return _ticket_out(created)
 
-    def update_ticket(self, ticket_id: int, payload: TicketUpdate) -> TicketOut:
+    def update_ticket(
+        self,
+        acting_user_id: int,
+        ticket_id: int,
+        payload: TicketUpdate,
+    ) -> TicketOut:
         ticket = self.repository.get_by_id_simple(ticket_id)
         if ticket is None:
             raise HTTPException(status_code=404, detail="Ticket not found")
+        try:
+            self.access.assert_can_modify(acting_user_id, ticket)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
 
         updates = payload.model_dump(exclude_unset=True)
         if "assigned_to" in updates and updates["assigned_to"] is not None:
@@ -142,10 +163,19 @@ class TicketService:
         assert updated is not None
         return _ticket_out(updated)
 
-    def transition_ticket(self, ticket_id: int, status: TicketStatus) -> TicketOut:
+    def transition_ticket(
+        self,
+        acting_user_id: int,
+        ticket_id: int,
+        status: TicketStatus,
+    ) -> TicketOut:
         ticket = self.repository.get_by_id_simple(ticket_id)
         if ticket is None:
             raise HTTPException(status_code=404, detail="Ticket not found")
+        try:
+            self.access.assert_can_modify(acting_user_id, ticket)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
 
         allowed = ALLOWED_TRANSITIONS.get(ticket.status, set())
         if status not in allowed:
@@ -161,11 +191,11 @@ class TicketService:
         assert updated is not None
         return _ticket_out(updated)
 
-    def export_csv(self, created_by: int) -> str:
-        if self.users.get_by_id(created_by) is None:
-            raise HTTPException(status_code=422, detail="createdBy user does not exist")
-
-        tickets = self.repository.list_by_creator(created_by)
+    def export_csv(self, acting_user_id: int) -> str:
+        try:
+            tickets = self.access.list_visible_for_export(acting_user_id)
+        except TicketAccessError as exc:
+            raise http_exception_from_access(exc) from exc
         buffer = io.StringIO()
         writer = csv.writer(buffer)
         writer.writerow(CSV_HEADERS)

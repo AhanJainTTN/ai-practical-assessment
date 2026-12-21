@@ -16,10 +16,10 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 @router.get("/export.csv")
 def export_tickets(
-    created_by: int = Query(..., alias="createdBy"),
+    acting_user_id: int = Query(..., alias="actingUserId"),
     db: Session = Depends(get_db),
 ) -> Response:
-    csv_content = TicketService(db).export_csv(created_by)
+    csv_content = TicketService(db).export_csv(acting_user_id)
     return Response(
         content=csv_content,
         media_type="text/csv",
@@ -29,35 +29,46 @@ def export_tickets(
 
 @router.get("", response_model=list[TicketOut])
 def list_tickets(
+    acting_user_id: int = Query(..., alias="actingUserId"),
     status: str | None = None,
     db: Session = Depends(get_db),
 ) -> list[TicketOut]:
-    return TicketService(db).list_tickets(status=status)
+    return TicketService(db).list_tickets(acting_user_id, status=status)
 
 
 @router.post("", response_model=TicketOut, status_code=201)
-def create_ticket(payload: TicketCreate, db: Session = Depends(get_db)) -> TicketOut:
-    return TicketService(db).create_ticket(payload)
+def create_ticket(
+    payload: TicketCreate,
+    acting_user_id: int = Query(..., alias="actingUserId"),
+    db: Session = Depends(get_db),
+) -> TicketOut:
+    return TicketService(db).create_ticket(acting_user_id, payload)
 
 
 @router.get("/{ticket_id}", response_model=TicketDetailOut)
-def get_ticket(ticket_id: int, db: Session = Depends(get_db)) -> TicketDetailOut:
-    return TicketService(db).get_ticket(ticket_id)
+def get_ticket(
+    ticket_id: int,
+    acting_user_id: int = Query(..., alias="actingUserId"),
+    db: Session = Depends(get_db),
+) -> TicketDetailOut:
+    return TicketService(db).get_ticket(acting_user_id, ticket_id)
 
 
 @router.patch("/{ticket_id}", response_model=TicketOut)
 def update_ticket(
     ticket_id: int,
     payload: TicketUpdate,
+    acting_user_id: int = Query(..., alias="actingUserId"),
     db: Session = Depends(get_db),
 ) -> TicketOut:
-    return TicketService(db).update_ticket(ticket_id, payload)
+    return TicketService(db).update_ticket(acting_user_id, ticket_id, payload)
 
 
 @router.post("/{ticket_id}/transitions", response_model=TicketOut)
 def transition_ticket(
     ticket_id: int,
     payload: TicketTransition,
+    acting_user_id: int = Query(..., alias="actingUserId"),
     db: Session = Depends(get_db),
 ) -> TicketOut:
-    return TicketService(db).transition_ticket(ticket_id, payload.status)
+    return TicketService(db).transition_ticket(acting_user_id, ticket_id, payload.status)

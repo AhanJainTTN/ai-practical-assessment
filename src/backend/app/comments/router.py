@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.comments.schemas import CommentCreate, CommentOut
@@ -12,6 +12,7 @@ router = APIRouter(prefix="/tickets", tags=["comments"])
 def create_comment(
     ticket_id: int,
     payload: CommentCreate,
+    acting_user_id: int = Query(..., alias="actingUserId"),
     db: Session = Depends(get_db),
 ) -> CommentOut:
-    return CommentService(db).create_comment(ticket_id, payload)
+    return CommentService(db).create_comment(acting_user_id, ticket_id, payload)

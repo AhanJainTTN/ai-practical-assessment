@@ -9,7 +9,22 @@ class TicketRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def list_all(self, status: str | None = None) -> list[Ticket]:
+    def _apply_role_visibility(self, query, *, role: str, acting_user_id: int):
+        if role == "staff":
+            return query
+        if role == "customer":
+            return query.filter(Ticket.created_by == acting_user_id)
+        if role == "resolver":
+            return query.filter(Ticket.assigned_to == acting_user_id)
+        return query.filter(False)
+
+    def list_visible(
+        self,
+        *,
+        role: str,
+        acting_user_id: int,
+        status: str | None = None,
+    ) -> list[Ticket]:
         query = (
             self.db.query(Ticket)
             .options(
@@ -18,8 +33,22 @@ class TicketRepository:
             )
             .order_by(Ticket.created_at.desc())
         )
+        query = self._apply_role_visibility(query, role=role, acting_user_id=acting_user_id)
         if status is not None:
             query = query.filter(Ticket.status == status)
+        return query.all()
+
+    def list_visible_with_comments(self, *, role: str, acting_user_id: int) -> list[Ticket]:
+        query = (
+            self.db.query(Ticket)
+            .options(
+                joinedload(Ticket.creator),
+                joinedload(Ticket.assignee),
+                selectinload(Ticket.comments).joinedload(Comment.creator),
+            )
+            .order_by(Ticket.created_at.desc())
+        )
+        query = self._apply_role_visibility(query, role=role, acting_user_id=acting_user_id)
         return query.all()
 
     def get_by_id(self, ticket_id: int) -> Ticket | None:
@@ -49,8 +78,8 @@ class TicketRepository:
         self,
         *,
         query: str,
+        role: str,
         acting_user_id: int,
-        is_agent: bool,
         limit: int = 10,
     ) -> list[Ticket]:
         pattern = f"%{query.strip()}%"
@@ -65,8 +94,7 @@ class TicketRepository:
             )
             .order_by(Ticket.updated_at.desc())
         )
-        if not is_agent:
-            base = base.filter(Ticket.created_by == acting_user_id)
+        base = self._apply_role_visibility(base, role=role, acting_user_id=acting_user_id)
         return base.limit(limit).all()
 
     def list_by_creator(self, created_by: int) -> list[Ticket]:
