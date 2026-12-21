@@ -44,17 +44,25 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
             pass
 
     app.dependency_overrides[get_db] = override_get_db
+
+    class _StubMcp:
+        async def call_tool(self, tool_name: str, acting_user_id: int, arguments: dict):
+            return {"ok": True, "data": {}}
+
     with TestClient(app) as test_client:
+        test_client.app.state.mcp = _StubMcp()
         yield test_client
     app.dependency_overrides.clear()
 
 
 @pytest.fixture()
 def seed_users(db_session: Session) -> dict[str, User]:
-    requester = User(name="Alice", email="alice@example.com", role="requester")
-    agent = User(name="Bob", email="bob@example.com", role="agent")
-    db_session.add_all([requester, agent])
+    customer = User(name="Alice", email="alice@example.com", role="customer")
+    staff = User(name="Bob", email="bob@example.com", role="staff")
+    resolver = User(name="Dave", email="dave@example.com", role="resolver")
+    db_session.add_all([customer, staff, resolver])
     db_session.commit()
-    db_session.refresh(requester)
-    db_session.refresh(agent)
-    return {"requester": requester, "agent": agent}
+    db_session.refresh(customer)
+    db_session.refresh(staff)
+    db_session.refresh(resolver)
+    return {"customer": customer, "staff": staff, "resolver": resolver}
