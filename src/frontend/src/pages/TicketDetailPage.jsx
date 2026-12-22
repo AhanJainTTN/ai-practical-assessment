@@ -28,12 +28,17 @@ export function TicketDetailPage() {
     let cancelled = false;
 
     async function load() {
+      if (!actingAsUserId) {
+        setTicket(null);
+        setIsLoading(false);
+        return;
+      }
       setIsLoading(true);
       setError("");
       try {
         const [usersData, ticketData] = await Promise.all([
           apiClient.getUsers(),
-          apiClient.getTicket(id),
+          apiClient.getTicket(actingAsUserId, id),
         ]);
         if (cancelled) {
           return;
@@ -59,7 +64,7 @@ export function TicketDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, actingAsUserId]);
 
   const nextStatuses = ticket ? getAllowedNextStatuses(ticket.status) : [];
 
@@ -67,10 +72,15 @@ export function TicketDetailPage() {
     event.preventDefault();
     setError("");
     setSuccessMessage("");
+    if (!actingAsUserId) {
+      setError("Select an Acting-as user before saving.");
+      return;
+    }
+
     setIsSaving(true);
 
     try {
-      const updated = await apiClient.updateTicket(id, {
+      const updated = await apiClient.updateTicket(actingAsUserId, id, {
         title: title.trim(),
         description: description.trim(),
         priority,
@@ -88,10 +98,15 @@ export function TicketDetailPage() {
   async function handleTransition(status) {
     setError("");
     setSuccessMessage("");
+    if (!actingAsUserId) {
+      setError("Select an Acting-as user before changing status.");
+      return;
+    }
+
     setIsTransitioning(true);
 
     try {
-      const updated = await apiClient.transitionTicket(id, status);
+      const updated = await apiClient.transitionTicket(actingAsUserId, id, status);
       setTicket((current) => ({ ...current, ...updated, comments: current?.comments ?? updated.comments }));
       setSuccessMessage(`Status changed to ${status}.`);
     } catch (err) {
@@ -118,7 +133,7 @@ export function TicketDetailPage() {
 
     setIsCommenting(true);
     try {
-      const comment = await apiClient.createComment(id, {
+      const comment = await apiClient.createComment(actingAsUserId, id, {
         message: commentMessage.trim(),
         createdBy: actingAsUserId,
       });

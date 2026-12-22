@@ -17,17 +17,25 @@ export function TicketListPage() {
   const [isExporting, setIsExporting] = useState(false);
 
   const loadTickets = useCallback(async () => {
+    if (!actingAsUserId) {
+      setTickets([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setError("");
     try {
-      const data = await apiClient.getTickets(statusFilter || undefined);
+      const data = await apiClient.getTickets(
+        actingAsUserId,
+        statusFilter || undefined,
+      );
       setTickets(data);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to load tickets."));
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter]);
+  }, [actingAsUserId, statusFilter]);
 
   useEffect(() => {
     loadTickets();
@@ -105,6 +113,7 @@ export function TicketListPage() {
       ) : (
         <div className="ticket-list">
           <div className="ticket-list-header">
+            <span>ID</span>
             <span>Title</span>
             <span>Status</span>
             <span>Priority</span>
@@ -113,6 +122,7 @@ export function TicketListPage() {
           </div>
           {tickets.map((ticket) => (
             <Link key={ticket.id} to={`/tickets/${ticket.id}`} className="ticket-row">
+              <span className="ticket-id">#{ticket.id}</span>
               <span className="ticket-title">{ticket.title}</span>
               <span>
                 <span className={`status-pill status-${ticket.status.replace(/\s+/g, "-").toLowerCase()}`}>

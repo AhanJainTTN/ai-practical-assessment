@@ -38,7 +38,7 @@ export function CreateTicketPage() {
 
     setIsSubmitting(true);
     try {
-      const ticket = await apiClient.createTicket({
+      const ticket = await apiClient.createTicket(actingAsUserId, {
         title: title.trim(),
         description: description.trim(),
         priority,
