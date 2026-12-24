@@ -3,24 +3,24 @@
 ## App Chrome
 
 - **Acting as** user selector (dropdown of seeded users) — visible app-wide
-- Required before create ticket, add comment, or CSV export
+- Required before ticket list/detail load, create ticket, update/transition, add comment, CSV export, or assistant chat
 - Selection persists in browser `localStorage` between visits
 - If not selected, mutating actions and export are blocked or prompt selection
 
 ## Screens
 
-1. **Ticket list** — view all tickets; status filter; create entry point; CSV export
+1. **Ticket list** — view tickets allowed for the Acting-as user’s role; status filter; create entry point; CSV export
 2. **Create ticket** — form for title, description, priority, optional assignee
 3. **Ticket detail** — view and update ticket fields, change status, add comments
 
 ## Ticket List
 
-- Shows all tickets from the database (no pagination)
+- Shows tickets visible to the Acting-as user (`customer`: own; `staff`: all; `resolver`: assigned) — no pagination
 - Default sort: `createdAt` descending (newest first)
 - **Status filter** (single search/filter capability): `All`, `Open`, `In Progress`, `Resolved`, `Closed`, `Cancelled`
 - Each row links to ticket detail
 - **Create ticket** action navigates to create form
-- **Export CSV** action exports self-generated tickets for the Acting-as user (see CSV Export below)
+- **Export CSV** exports the same visible ticket set as the list (see CSV Export below)
 - No CSV export on the detail screen
 
 ## Create Ticket
@@ -69,7 +69,7 @@ Invalid transitions must show a clear error in the UI.
 
 - **Location:** ticket list only
 - **Trigger:** Export CSV control (requires Acting-as user selected)
-- **Filter:** tickets where `createdBy` = Acting-as user
+- **Scope:** tickets visible to Acting-as user (role-based; same as list API with `actingUserId`)
 - **Format:** one row per ticket; columns:
   - `id`, `title`, `description`, `priority`, `status`
   - assignee name, assignee email (empty if unassigned)

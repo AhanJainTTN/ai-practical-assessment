@@ -15,7 +15,7 @@ DATABASE_URL=sqlite:///./tickets.db
 | Path | Purpose |
 |------|---------|
 | `database/schema-or-migrations/` | Alembic config (`alembic.ini`, `env.py`, `versions/`) |
-| `database/seed-data/seed.py` | Wipe-and-reseed script for demo users, tickets, comments |
+| `database/seed-data/seed.py` | Wipe-and-reseed script (assistant chats, comments, tickets, users) |
 | `tickets.db` | SQLite database file (gitignored; created in `src/backend/` on migrate/seed) |
 
 Alembic imports SQLAlchemy models from `src/backend/app/*/models.py` via `Base.metadata`.
@@ -26,7 +26,7 @@ Three tables per [data-model.md](../data-model.md):
 
 | Table | Key columns |
 |-------|-------------|
-| `users` | `id`, `name`, `email` (unique), `role` (`requester` \| `agent`) |
+| `users` | `id`, `name`, `email` (unique), `role` (`customer` \| `staff` \| `resolver`) |
 | `tickets` | `id`, `title`, `description`, `priority`, `status`, `assigned_to` (nullable FK), `created_by` (FK), `created_at`, `updated_at` |
 | `comments` | `id`, `ticket_id` (FK), `message`, `created_by` (FK), `created_at` |
 
@@ -38,12 +38,12 @@ Initial migration: `database/schema-or-migrations/versions/c22ab7875b2d_create_u
 
 Minimum seed per requirements (implemented in `seed.py`):
 
-- At least 3 users (mix of `requester` and `agent`)
+- At least 4 users (one per role: `customer`, `staff`, `resolver`)
 - At least one ticket per status (`Open`, `In Progress`, `Resolved`, `Closed`, `Cancelled`)
 - At least one ticket with comments
 - At least 2 tickets created by the same user (for non-trivial CSV export demo)
 
-Current demo seed: 3 users, 6 tickets (all five statuses covered; two `Open`), 2 comments on the first open ticket. Alice (requester) has 3 tickets for CSV export testing.
+Current demo seed: 4 users, 6 tickets (all five statuses covered; two `Open`), 2 comments on the first open ticket. Ticket list and assistant both enforce role visibility via `actingUserId`.
 
 ## Local setup
 
@@ -57,7 +57,7 @@ uv sync
 ### 2. Configure environment
 
 ```bash
-cp ../../.env.example .env
+cp .env.example .env
 ```
 
 `DATABASE_URL` is relative to the backend working directory (`src/backend/`).
@@ -84,7 +84,7 @@ From `src/backend`:
 uv run python ../../database/seed-data/seed.py
 ```
 
-Wipe-and-reseed: deletes all rows in FK-safe order (comments → tickets → users) then inserts demo data. Safe to re-run before demos.
+Wipe-and-reseed: deletes all rows in FK-safe order (assistant messages → conversations → comments → tickets → users) then inserts demo data. Safe to re-run before demos. Does not clear Chroma (`data/.chroma/`).
 
 ### 5. Start the API
 

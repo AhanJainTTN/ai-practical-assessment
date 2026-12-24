@@ -28,8 +28,9 @@ Allowed values: **Low**, **Medium**, **High** (required on create).
 
 Seeded users only. Roles:
 
-- **requester** — creates tickets and views own tickets (enforced server-side for the assistant).
-- **agent** — may view and work on all tickets in the system.
+- **customer** — creates tickets and views own tickets (enforced server-side).
+- **staff** — may view and work on all tickets in the system.
+- **resolver** — may view and work only on tickets assigned to them.
 
 ## Fields
 

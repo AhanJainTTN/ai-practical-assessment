@@ -36,7 +36,7 @@ Not required for Core mandatory tier. Frontend behavior validated manually again
 - Comment on non-existent ticket → 404
 - Assign to non-existent user → rejected
 - List filter by status returns correct subset
-- CSV export with `createdBy` filter; header-only when no matches
+- CSV export with `actingUserId` and role visibility; header-only when no matches
 
 ## Edge Case Tests
 
@@ -53,4 +53,4 @@ Covered in integration suite where practical:
 - **Frontend unit/component tests:** not mandatory for Core; manual UI verification sufficient for scope
 - **E2E browser tests (Playwright/Cypress):** out of scope unless time permits; API integration tests cover backend rules
 - **Load/performance tests:** not required for assessment scale
-- **Auth/RBAC tests:** Stretch auth excluded; roles are display-only
+- **Auth/RBAC tests:** No login; role visibility via `actingUserId` covered in `test_ticket_access.py` and API tests

@@ -18,9 +18,19 @@ A small internal application for managing support tickets. Users create, update,
 | Tests | pytest + FastAPI TestClient | Mandatory state-machine integration tests against the API |
 | UI styling | Lightweight CSS (variables/classes) | Linear-inspired look without component-library overhead |
 
-**Acting-as user:** persisted in browser `localStorage` (client-only; no auth).
+**Acting-as user:** persisted in browser `localStorage` (client-only; no login). Required for ticket list/detail, writes, CSV export, and the assistant. Passed to the API as `actingUserId`.
 
-Stretch remains out of scope (no Docker, auth, OpenAPI, user CRUD).
+**Roles** (seeded on each user; enforced on API and assistant):
+
+| Role | Ticket visibility |
+|------|-------------------|
+| `customer` | Tickets they created |
+| `staff` | All tickets |
+| `resolver` | Tickets assigned to them |
+
+Re-run [seed](database/seed-data/seed.py) after pulling role changes. Re-ingest the KB if role docs changed.
+
+Stretch remains out of scope (no Docker, full auth, OpenAPI, user CRUD).
 
 ## Prerequisites
 
@@ -35,11 +45,11 @@ Stretch remains out of scope (no Docker, auth, OpenAPI, user CRUD).
 
 ## Environment
 
-Copy the example env file and adjust if needed:
+Copy example env files and adjust if needed:
 
 ```bash
-cp .env.example src/backend/.env
-cp .env.example src/frontend/.env
+cp src/backend/.env.example src/backend/.env
+cp src/frontend/.env.example src/frontend/.env
 ```
 
 | Variable | Example | Used by |
@@ -64,7 +74,7 @@ uv run alembic -c ../../database/schema-or-migrations/alembic.ini upgrade head
 uv run python ../../database/seed-data/seed.py
 ```
 
-The seed script wipes and reseeds demo users, tickets, and comments. Re-run anytime for a predictable demo dataset.
+The seed script wipes all app data (assistant chats, comments, tickets, users) and reseeds demo users, tickets, and comments. Re-run anytime for a predictable demo dataset. Chroma KB (`data/.chroma/`) is unchanged—re-run ingest if you need to refresh vectors.
 
 ### Start API
 
@@ -104,11 +114,19 @@ cd src/backend
 uv run pytest
 ```
 
-Integration tests cover the ticket API, assistant authorization, and workflow behaviour. See [test-strategy.md](test-strategy.md) and [test-results.md](test-results.md).
+Integration tests cover the ticket API (including role visibility), assistant authorization, and workflow behaviour. See [test-strategy.md](test-strategy.md) and [test-results.md](test-results.md).
 
 ## AI support assistant (C2)
 
-Requires `GEMINI_API_KEY` in `src/backend/.env` for full LLM answers (tests use mocks and do not need a key).
+Requires `GEMINI_API_KEY` in `src/backend/.env`. The API returns **503** if the key is missing or MCP is unavailable (tests use stubs and do not need a key).
+
+**Conversation memory:** Chats are stored per acting user in SQLite. The assistant panel lists past threads and loads full history from the API. Long threads are summarized periodically (older turns compressed into `summary`; recent messages still sent verbatim to the model). This is separate from the RAG knowledge base and live ticket data.
+
+Apply migration after pull:
+
+```bash
+uv run alembic -c ../../database/schema-or-migrations/alembic.ini upgrade head
+```
 
 ### Knowledge base ingest
 
@@ -130,14 +148,14 @@ uv run alembic -c ../../database/schema-or-migrations/alembic.ini upgrade head
 uv run uvicorn main:app --reload
 ```
 
-Terminal 2 — MCP server (stdio tools; optional for UI because the API embeds the same handlers in-process):
+The API starts a **stdio MCP server subprocess** on startup (ticket tools + knowledge search). To run the MCP server alone for debugging:
 
 ```bash
 cd src/backend
 uv run python -m app.assistant.mcp.server
 ```
 
-Terminal 3 — frontend:
+Terminal 2 — frontend:
 
 ```bash
 cd src/frontend

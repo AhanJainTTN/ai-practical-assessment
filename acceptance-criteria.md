@@ -11,9 +11,9 @@
 - [x] A user can add comments (message required; `createdBy` = Acting-as user; allowed on any ticket status)
 - [x] Status changes only through valid transitions; UI offers only valid next statuses; invalid ones are rejected
 - [x] Data remains available after restart
-- [x] User can export self-generated tickets as CSV from the ticket list (only tickets where `createdBy` = Acting-as user; agreed columns; header-only CSV when none exist)
+- [x] User can export visible tickets as CSV from the ticket list (role-scoped via Acting-as user; agreed columns; header-only CSV when none exist)
 - [x] Priority is limited to `Low`, `Medium`, `High`
-- [x] User roles (`requester`, `agent`) do not change available actions
+- [x] User roles (`customer`, `staff`, `resolver`) control ticket visibility and modify access (API + assistant; Acting-as user required)
 
 ## Validation
 

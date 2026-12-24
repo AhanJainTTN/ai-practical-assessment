@@ -1,4 +1,4 @@
-"""Wipe and reseed demo data for local development."""
+"""Wipe app database rows and reseed demo users, tickets, and comments."""
 
 import sys
 from pathlib import Path
@@ -9,6 +9,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from sqlalchemy import delete
 
+from app.assistant.models import AssistantConversation, AssistantMessage
 from app.comments.models import Comment
 from app.core.database import SessionLocal
 from app.core.time import utcnow
@@ -19,20 +20,23 @@ from app.users.models import User
 def seed() -> None:
     db = SessionLocal()
     try:
+        db.execute(delete(AssistantMessage))
+        db.execute(delete(AssistantConversation))
         db.execute(delete(Comment))
         db.execute(delete(Ticket))
         db.execute(delete(User))
         db.commit()
 
         users = [
-            User(name="Alice Landwonder", email="alice@example.com", role="requester"),
-            User(name="Bob Builder", email="bob@example.com", role="requester"),
-            User(name="Carol Christmas", email="carol@example.com", role="agent"),
+            User(name="Alice Landwonder", email="alice@example.com", role="customer"),
+            User(name="Bob Builder", email="bob@example.com", role="customer"),
+            User(name="Carol Christmas", email="carol@example.com", role="staff"),
+            User(name="Dave Resolver", email="dave@example.com", role="resolver"),
         ]
         db.add_all(users)
         db.flush()
 
-        alice, bob, carol = users
+        alice, bob, carol, dave = users
         now = utcnow()
 
         tickets = [
@@ -42,7 +46,7 @@ def seed() -> None:
                 priority="High",
                 status="Open",
                 created_by=alice.id,
-                assigned_to=carol.id,
+                assigned_to=dave.id,
                 created_at=now,
                 updated_at=now,
             ),
@@ -62,7 +66,7 @@ def seed() -> None:
                 priority="Medium",
                 status="In Progress",
                 created_by=bob.id,
-                assigned_to=carol.id,
+                assigned_to=dave.id,
                 created_at=now,
                 updated_at=now,
             ),
@@ -81,7 +85,7 @@ def seed() -> None:
                 description="Users have requested a dark mode toggle in settings.",
                 priority="Low",
                 status="Closed",
-                created_by=carol.id,
+                created_by=bob.id,
                 assigned_to=carol.id,
                 created_at=now,
                 updated_at=now,
@@ -111,7 +115,7 @@ def seed() -> None:
             Comment(
                 ticket_id=open_ticket.id,
                 message="Checking mail server logs on our side.",
-                created_by=carol.id,
+                created_by=dave.id,
                 created_at=now,
             ),
         ]

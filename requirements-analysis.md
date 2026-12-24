@@ -55,7 +55,7 @@ Invalid transitions must be rejected by the backend and handled clearly in the f
 - **Acting as user:** App-wide dropdown of seeded users (required for create, comment, and CSV export). Client-only persistence; no login.
 - **Priority:** `Low`, `Medium`, `High` — required on create; default `Medium` in the UI.
 - **Search/filter:** Exactly one capability — **filter by status** on the ticket list (`All` + each status value). No title search in Core.
-- **CSV export:** On the ticket list; exports tickets where `createdBy` equals the Acting-as user. See `ui-flow.md` for columns and empty-result behavior.
+- **CSV export:** On the ticket list; exports tickets visible to the Acting-as user (role-scoped). See `ui-flow.md` for columns and empty-result behavior.
 - **Create defaults:** New tickets start as `Open`; `createdBy` = Acting-as user; `assignedTo` optional (nullable).
 - **Field updates:** Title, description, priority, and assignee editable in any status. Status changes only via the state machine. No ticket delete in Core.
 - **Comments:** Allowed on any existing ticket (including Closed/Cancelled).
@@ -81,7 +81,7 @@ Invalid transitions must be rejected by the backend and handled clearly in the f
 - **Acting as user** represents the current user context without auth. It is required before create, comment, or CSV export. Selection persists in browser `localStorage`.
 - **Self-generated tickets** for CSV export means tickets where `createdBy` matches the Acting-as user
 - **Priority** values are `Low`, `Medium`, `High` only; backend rejects other values
-- **Roles** (`requester`, `agent`) are seed/display metadata only — no permission checks, UI gating, or API authorization in Core
+- **Roles** (`customer`, `staff`, `resolver`) are enforced server-side for ticket list/detail/writes, CSV export, and assistant MCP (via `actingUserId`)
 - **Assignee** (`assignedTo`) is optional; tickets may be unassigned
 - **New tickets** always start with status `Open`; creator is the Acting-as user (not editable on the form)
 - **Required fields:** ticket create requires non-empty title, non-empty description, and priority; comment requires non-empty message
@@ -96,7 +96,7 @@ Invalid transitions must be rejected by the backend and handled clearly in the f
 | How is the "current user" determined for CSV export without authentication? | App-wide **Acting as** dropdown of seeded users; used for `createdBy` on create/comment and CSV filter | One concept covers create, comment, and export without Stretch auth |
 | What are the allowed priority values? | `Low`, `Medium`, `High` — required on create; default `Medium` in UI | Small familiar set; enough to demo validation |
 | What search/filter fields are required? | **Status filter only** on ticket list (`All` + each status) | Exactly one capability per brief; reinforces state machine |
-| What user roles exist in seed data and do they affect behavior? | `requester` and `agent` — **display/seed only**; no behavioral effect in Core | Brief requires `role` on User; RBAC is Stretch |
+| What user roles exist in seed data and do they affect behavior? | `customer`, `staff`, `resolver` — **visibility and modify rules** on API + assistant; no login | Acting-as user + role replaces Stretch auth for the assessment |
 | What is the technology stack? | **FastAPI** backend, **Vite + React (JS)** frontend, **SQLite** database; SQLAlchemy + Alembic for schema/seed; pytest for state-machine tests | Familiar, lean stack sized for Core scope; no Django/Next/Docker/auth overhead |
 | How is Acting-as user persisted? | Browser **`localStorage`** | Client-only; survives refresh; no auth |
 

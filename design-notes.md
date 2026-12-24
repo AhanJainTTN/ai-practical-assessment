@@ -35,7 +35,7 @@ Local dev: frontend and backend run as separate processes (Vite dev server + uvi
 - **Layers:** Pydantic schemas (request/response) → service/domain (state machine, business rules) → SQLAlchemy repositories/models
 - **State machine:** centralized transition map; `POST /api/tickets/{id}/transitions` is the only path for status changes; invalid transitions return 400/422
 - **Validation:** Pydantic on input; additional checks for FK existence (`createdBy`, `assignedTo`, `ticketId`); `status` on create always forced to `Open` (not client-supplied)
-- **CSV export:** `GET /api/tickets/export.csv?createdBy=` — server-side join for assignee/creator names and comment aggregation per [ui-flow.md](ui-flow.md)
+- **CSV export:** `GET /api/tickets/export.csv?actingUserId=` — role-visible tickets; server-side join for assignee/creator names and comment aggregation per [ui-flow.md](ui-flow.md)
 - **List:** `GET /api/tickets?status=` — optional filter; default sort `createdAt` descending
 
 See [api-contract.md](api-contract.md) for endpoint outline.
@@ -44,7 +44,7 @@ See [api-contract.md](api-contract.md) for endpoint outline.
 
 SQLite with three tables aligned to [data-model.md](data-model.md):
 
-- **users** — id, name, email, role (`requester` | `agent`); seeded only
+- **users** — id, name, email, role (`customer` | `staff` | `resolver`); access enforced via `TicketAccessService`
 - **tickets** — id, title, description, priority, status, assigned_to (nullable FK), created_by (FK), created_at, updated_at
 - **comments** — id, ticket_id (FK), message, created_by (FK), created_at
 

@@ -1,7 +1,7 @@
 # Synthetic RAG and Assistant Evaluation Questions
 1. What is the difference between Resolved and Closed? (Ticket Lifecycle)
 2. What is the illustrative P1 response target? (Priority and SLA)
-3. Can a requester view another user's private ticket by guessing its ID? (Roles and Access)
+3. Can a customer view another user's private ticket by guessing its ID? (Roles and Access)
 4. What information should a bug ticket include? (Ticket Creation)
 5. What should happen before creating a possible duplicate? (Ticket Creation)
 6. What is the difference between a public comment and an internal note? (Comments)

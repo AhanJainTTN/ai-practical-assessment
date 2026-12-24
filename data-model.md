@@ -9,7 +9,7 @@ Seeded only — no user-management UI required.
 | id | identifier | Primary key |
 | name | string | Required |
 | email | string | Required |
-| role | enum | `requester` or `agent` — seed/display only; no permission checks in Core |
+| role | enum | `customer`, `staff`, or `resolver` — enforced on ticket API and assistant |
 
 ## Ticket
 
@@ -84,7 +84,7 @@ Title, description, priority, and assignee may be updated in any status. Status 
 
 Minimum seed data for demo:
 
-- **Users:** at least 3, with a mix of `requester` and `agent` roles
+- **Users:** at least 4 — one each of `customer`, `staff`, `resolver` (demo seed has two customers)
 - **Tickets:** at least one per status (`Open`, `In Progress`, `Resolved`, `Closed`, `Cancelled`) to exercise list filter and state machine
 - **Comments:** at least one ticket with comments
 - **CSV demo:** at least 2 tickets created by the same user so export is non-trivial

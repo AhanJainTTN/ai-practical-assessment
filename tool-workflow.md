@@ -17,7 +17,7 @@
 1. New chat with explicit rules: Core only, Stretch out of scope, **no stack yet**
 2. AI reads clarifications/assumptions in `requirements-analysis.md` and proposes concrete defaults
 3. Plan: [`lock_core_requirements_f3e66fd8.plan.md`](plans/lock_core_requirements_f3e66fd8.plan.md) → Agent updates four docs
-4. Locked: Acting-as, priority enum, status filter, CSV rules, display-only roles
+4. Locked: Acting-as, priority enum, status filter, CSV rules, role visibility (`customer` / `staff` / `resolver`)
 
 ## How you use AI for planning and design
 
