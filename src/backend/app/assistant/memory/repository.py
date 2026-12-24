@@ -16,6 +16,7 @@ class ConversationRepository:
         row = AssistantConversation(
             acting_user_id=acting_user_id,
             summary=None,
+            summary_message_count=None,
             pending_action_json=None,
             created_at=now,
             updated_at=now,
@@ -60,11 +61,39 @@ class ConversationRepository:
             .all()
         )
 
-    def set_summary(self, conversation_id: int, summary: str) -> None:
+    def list_for_user(self, acting_user_id: int, limit: int = 50) -> list[AssistantConversation]:
+        return (
+            self.db.query(AssistantConversation)
+            .filter(AssistantConversation.acting_user_id == acting_user_id)
+            .order_by(AssistantConversation.updated_at.desc())
+            .limit(limit)
+            .all()
+        )
+
+    def first_user_message_content(self, conversation_id: int) -> str | None:
+        row = (
+            self.db.query(AssistantMessage)
+            .filter(
+                AssistantMessage.conversation_id == conversation_id,
+                AssistantMessage.role == "user",
+            )
+            .order_by(AssistantMessage.created_at.asc(), AssistantMessage.id.asc())
+            .first()
+        )
+        return row.content if row else None
+
+    def set_summary(
+        self,
+        conversation_id: int,
+        summary: str,
+        *,
+        message_count: int,
+    ) -> None:
         conv = self.get_conversation(conversation_id)
         if conv is None:
             return
         conv.summary = summary
+        conv.summary_message_count = message_count
         conv.updated_at = utcnow()
         self.db.commit()
 

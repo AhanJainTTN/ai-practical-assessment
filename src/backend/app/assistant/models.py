@@ -12,6 +12,7 @@ class AssistantConversation(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     acting_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_message_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     pending_action_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
