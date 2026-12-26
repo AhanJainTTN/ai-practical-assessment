@@ -43,31 +43,51 @@ async function requestBlob(path) {
   return response.blob();
 }
 
+function actingUserQuery(actingUserId) {
+  return `actingUserId=${encodeURIComponent(String(actingUserId))}`;
+}
+
 export const apiClient = {
   getUsers: () => request("/api/users"),
-  getTickets: (status) => {
-    const query = status ? `?status=${encodeURIComponent(status)}` : "";
-    return request(`/api/tickets${query}`);
+  getTickets: (actingUserId, status) => {
+    const params = new URLSearchParams({ actingUserId: String(actingUserId) });
+    if (status) {
+      params.set("status", status);
+    }
+    return request(`/api/tickets?${params}`);
   },
-  getTicket: (id) => request(`/api/tickets/${id}`),
-  createTicket: (payload) =>
-    request("/api/tickets", { method: "POST", body: JSON.stringify(payload) }),
-  updateTicket: (id, payload) =>
-    request(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
-  transitionTicket: (id, status) =>
-    request(`/api/tickets/${id}/transitions`, {
-      method: "POST",
-      body: JSON.stringify({ status }),
-    }),
-  createComment: (ticketId, payload) =>
-    request(`/api/tickets/${ticketId}/comments`, {
+  getTicket: (actingUserId, id) =>
+    request(`/api/tickets/${id}?${actingUserQuery(actingUserId)}`),
+  createTicket: (actingUserId, payload) =>
+    request(`/api/tickets?${actingUserQuery(actingUserId)}`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  exportTicketsCsv: (createdBy) =>
-    requestBlob(`/api/tickets/export.csv?createdBy=${createdBy}`),
+  updateTicket: (actingUserId, id, payload) =>
+    request(`/api/tickets/${id}?${actingUserQuery(actingUserId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  transitionTicket: (actingUserId, id, status) =>
+    request(`/api/tickets/${id}/transitions?${actingUserQuery(actingUserId)}`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    }),
+  createComment: (actingUserId, ticketId, payload) =>
+    request(`/api/tickets/${ticketId}/comments?${actingUserQuery(actingUserId)}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  exportTicketsCsv: (actingUserId) =>
+    requestBlob(`/api/tickets/export.csv?${actingUserQuery(actingUserId)}`),
   postAssistantChat: (payload) =>
     request("/api/assistant/chat", { method: "POST", body: JSON.stringify(payload) }),
+  getAssistantConversations: (actingUserId) =>
+    request(`/api/assistant/conversations?actingUserId=${encodeURIComponent(String(actingUserId))}`),
+  getAssistantConversation: (actingUserId, conversationId) =>
+    request(
+      `/api/assistant/conversations/${conversationId}?actingUserId=${encodeURIComponent(String(actingUserId))}`,
+    ),
 };
 
 export function downloadBlob(blob, filename) {
