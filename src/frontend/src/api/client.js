@@ -66,6 +66,8 @@ export const apiClient = {
     }),
   exportTicketsCsv: (createdBy) =>
     requestBlob(`/api/tickets/export.csv?createdBy=${createdBy}`),
+  postAssistantChat: (payload) =>
+    request("/api/assistant/chat", { method: "POST", body: JSON.stringify(payload) }),
 };
 
 export function downloadBlob(blob, filename) {

@@ -104,4 +104,44 @@ cd src/backend
 uv run pytest
 ```
 
-16 integration tests cover state-machine transitions, validation, and CSV export. See [test-strategy.md](test-strategy.md) and [test-results.md](test-results.md).
+Integration tests cover the ticket API, assistant authorization, and workflow behaviour. See [test-strategy.md](test-strategy.md) and [test-results.md](test-results.md).
+
+## AI support assistant (C2)
+
+Requires `GEMINI_API_KEY` in `src/backend/.env` for full LLM answers (tests use mocks and do not need a key).
+
+### Knowledge base ingest
+
+One-time (and after KB edits), from `src/backend`:
+
+```bash
+uv run python -m app.assistant.scripts.ingest_kb
+```
+
+Markdown sources live under `data/support_assistant_rag_knowledge_base/`. Vector data is stored in `data/.chroma/` (gitignored).
+
+### Run stack locally
+
+Terminal 1 — API:
+
+```bash
+cd src/backend
+uv run alembic -c ../../database/schema-or-migrations/alembic.ini upgrade head
+uv run uvicorn main:app --reload
+```
+
+Terminal 2 — MCP server (stdio tools; optional for UI because the API embeds the same handlers in-process):
+
+```bash
+cd src/backend
+uv run python -m app.assistant.mcp.server
+```
+
+Terminal 3 — frontend:
+
+```bash
+cd src/frontend
+npm run dev
+```
+
+Select **Acting as** in the header, then use the **?** button (bottom-right) to open the assistant chat.

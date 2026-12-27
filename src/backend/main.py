@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
+from app.assistant.models import AssistantConversation, AssistantMessage  # noqa: F401
 from app.comments.models import Comment  # noqa: F401 — register SQLAlchemy mapper
 from app.core.config import settings
 from app.tickets.models import Ticket  # noqa: F401 — register SQLAlchemy mapper

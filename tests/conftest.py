@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.assistant.models import AssistantConversation, AssistantMessage  # noqa: F401
 from app.comments.models import Comment  # noqa: F401 — register SQLAlchemy mapper
 from app.core.database import Base, get_db
 from app.tickets.models import Ticket  # noqa: F401 — register SQLAlchemy mapper

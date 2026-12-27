@@ -5,6 +5,7 @@ import { useActingAs } from "./context/ActingAsContext.jsx";
 import { CreateTicketPage } from "./pages/CreateTicketPage.jsx";
 import { TicketDetailPage } from "./pages/TicketDetailPage.jsx";
 import { TicketListPage } from "./pages/TicketListPage.jsx";
+import { AssistantWidget } from "./components/assistant/AssistantWidget.jsx";
 import { getErrorMessage } from "./utils/errors.js";
 
 function AppHeader() {
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/tickets/:id" element={<TicketDetailPage />} />
           </Routes>
         </main>
+        <AssistantWidget />
       </div>
     </BrowserRouter>
   );
