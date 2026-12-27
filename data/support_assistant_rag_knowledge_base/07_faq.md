@@ -10,6 +10,6 @@
 
 **What if the issue returns?** There is no reopen transition. If the ticket is still open, add a comment. If it was Closed, open a **new ticket** for a new occurrence.
 
-**Can AI change status?** Only through an authorized application operation, valid transitions only, and with confirmation for consequential updates (e.g. create ticket, cancel, close).
+**Can AI change a ticket?** With confirmation: create ticket; add comment; change status (valid transitions only); update title, description, or priority on existing tickets. Assignee changes are via the ticket detail UI, not chat.
 
 **Is every AI answer correct?** No. The assistant must state uncertainty when the knowledge base or live data does not support an answer.
